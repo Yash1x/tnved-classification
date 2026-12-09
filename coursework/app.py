@@ -28,17 +28,23 @@ from common import MODELS, RESULTS, fmt_ci, group_name, load_json, normalize  # 
 
 EXAMPLES = [
     "Кабель ВВГнг-LS 3x2,5",
-    "Сервер DELL PowerEdge R6615 8SFF NVMe",
-    "Тонер-картридж G&G для Xerox VL C400 пурпурный",
-    "Сметана 20% жирности в стакане 300 г",
-    "Шуруп самонарезающий оцинкованный 4,2x16",
-    "Кроссовки мужские кожаные",
+    "Ноутбук Lenovo IdeaPad 15.6",
+    "Доска обрезная из сосны 50х150х6000",
+    "Вино красное сухое 0,75 л",
+    "Шины для легкового автомобиля 205/55 R16",
+    "Кроссовки мужские кожаные",  # пример ошибки: 42 (кожа) вместо 64 (обувь)
 ]
+
+
+# M1+ (аугментация короткими копиями) лучше на коротких названиях; если её нет — обычная M1
+MODEL_FILE = "m1_aug.joblib" if (MODELS / "m1_aug.joblib").exists() else "m1.joblib"
+METRICS_FILE = "metrics_m1_aug.json" if MODEL_FILE == "m1_aug.joblib" else "metrics_m0_m1.json"
+MODEL_NAME = "M1+ (TF-IDF + логрег, аугментация)" if MODEL_FILE == "m1_aug.joblib" else "M1 (TF-IDF + логрег)"
 
 
 @st.cache_resource
 def load_model():
-    bundle = joblib.load(MODELS / "m1.joblib")
+    bundle = joblib.load(MODELS / MODEL_FILE)
     model = bundle["model"]
     feats = model.named_steps["tfidf"]
     clf = model.named_steps["clf"]
@@ -92,23 +98,25 @@ def render_highlight(tokens, scores) -> str:
 def main():
     st.set_page_config(page_title="ТН ВЭД: классификация товаров", page_icon="📦", layout="wide")
     st.title("📦 Классификация товаров по ТН ВЭД")
-    st.caption("Курсовая работа · Ярышев В. · TF-IDF + логистическая регрессия · группа ТН ВЭД (2 знака)")
+    st.caption(f"Курсовая работа · Ярышев В. · {MODEL_NAME} · группа ТН ВЭД (2 знака)")
 
-    if not (MODELS / "m1.joblib").exists():
+    if not (MODELS / MODEL_FILE).exists():
         st.error("Нет обученной модели: запусти `python coursework/train_m1.py`.")
         return
     model, vec_w, vec_c, clf, coef_c = load_model()
 
     with st.sidebar:
-        st.header("Модель M1")
-        mpath = RESULTS / "metrics_m0_m1.json"
-        if mpath.exists():
-            m = load_json(mpath)
+        st.header(MODEL_NAME)
+        if (RESULTS / METRICS_FILE).exists() and (RESULTS / "metrics_m0_m1.json").exists():
+            base = load_json(RESULTS / "metrics_m0_m1.json")
+            m = load_json(RESULTS / METRICS_FILE)
+            m = m["M1"] if "M1" in m else m
             st.markdown(
-                f"**test (40 тыс. деклараций)**  \naccuracy {fmt_ci(m['M1']['test']['accuracy'])}%  \n"
-                f"top-3 {fmt_ci(m['M1']['test']['top3'])}%  \nmacro-F1 {fmt_ci(m['M1']['test']['macro_f1'])}%\n\n"
-                f"**прайсы (272)**  \naccuracy {fmt_ci(m['M1']['prices']['accuracy'])}%\n\n"
-                f"**базовая M0** (всегда «{m['M0']['most_frequent']}»): {fmt_ci(m['M0']['test']['accuracy'])}%")
+                f"**test (40 тыс. деклараций)**  \naccuracy {fmt_ci(m['test']['accuracy'])}%  \n"
+                f"top-3 {fmt_ci(m['test']['top3'])}%  \nmacro-F1 {fmt_ci(m['test']['macro_f1'])}%\n\n"
+                f"**прайсы (272)**  \naccuracy {fmt_ci(m['prices']['accuracy'])}%\n\n"
+                f"**реестр (2 413)**  \naccuracy {fmt_ci(m['registry']['accuracy'])}%\n\n"
+                f"**базовая M0** (всегда «{base['M0']['most_frequent']}»): {fmt_ci(base['M0']['test']['accuracy'])}%")
         threshold = st.slider("Порог уверенности для автоматического ответа", 0.0, 0.99, 0.7, 0.01,
                               help="Ниже порога товар уходит на проверку человеку")
         st.divider()
