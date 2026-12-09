@@ -88,6 +88,25 @@ def main():
                row("M2 bge-m3 + логрег", m2["M2"], k), "",
                f"Полная M1 (160 тыс.) на этой же подвыборке test: accuracy {fmt_ci(m2['M1_full_on_test_sub']['accuracy'])}.", ""]
 
+    # ---------------- графики данных: доли групп, длины текстов
+    gc = pd.Series(stats["group_counts"]).sort_values(ascending=False)
+    fig, ax = plt.subplots(figsize=(11, 4))
+    ax.bar(gc.index, gc.values / gc.sum() * 100, color="#4a7ab8")
+    ax.set_xlabel("Группа ТН ВЭД"); ax.set_ylabel("Доля, %")
+    ax.set_title("Распределение групп в подвыборке 200 тыс. (по убыванию)")
+    ax.tick_params(axis="x", labelsize=6, rotation=90)
+    fig.tight_layout(); fig.savefig(RESULTS / "groups.png", dpi=150); plt.close(fig)
+    lens = {"декларации (test)": test["text"].str.split().str.len(),
+            "прайсы": prices["text"].str.split().str.len(),
+            "реестр": pd.read_parquet(PROCESSED / "registry.parquet")["text"].str.split().str.len()}
+    fig, ax = plt.subplots(figsize=(8, 4))
+    for name, ln in lens.items():
+        ax.hist(ln.clip(upper=120), bins=40, alpha=0.5, density=True, label=f"{name}: медиана {ln.median():.0f}")
+    ax.set_xlabel("Слов в описании (обрезано на 120)"); ax.set_ylabel("Плотность")
+    ax.set_title("Длина описаний: декларации против прайсов и реестра"); ax.legend()
+    fig.tight_layout(); fig.savefig(RESULTS / "text_lengths.png", dpi=150); plt.close(fig)
+    md += ["![распределение групп](groups.png)", "", "![длины описаний](text_lengths.png)", ""]
+
     # ---------------- сдвиг распределения
     if (RESULTS / "vocab_shift.json").exists():
         vs = load_json(RESULTS / "vocab_shift.json")
