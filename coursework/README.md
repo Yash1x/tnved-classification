@@ -49,3 +49,31 @@ Streamlit-страница. Вводишь название товара, она
 ## Дальше
 
 Диплом и этапы — в [../PLAN.md](../PLAN.md), решения — в [../DECISIONS.md](../DECISIONS.md).
+
+## Как запустить (с нуля)
+
+```powershell
+cd tnved-classification
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+pip install -r coursework\requirements.txt
+
+python coursework\prepare_data.py      # данные: ~1 мин (скачивание 170 МБ)
+python coursework\train_m1.py          # M0 и M1: ~2 часа (подбор C + финальное обучение)
+python coursework\embed_bge.py         # эмбеддинги bge-m3 для M2: ~25 мин, нужен Ollama с bge-m3
+python coursework\train_m2.py          # M2 и честное сравнение с M1@40k
+python coursework\analysis.py          # таблицы, путаницы, кривая порога → results\RESULTS.md
+
+streamlit run coursework\app.py        # демо для защиты (без интернета)
+```
+
+| Файл | Что делает |
+|---|---|
+| `common.py` | пути, нормализация текста, названия 96 групп, метрики с бутстрэпом, кривая охвата |
+| `prepare_data.py` | загрузка f64k/tnved, чистка, дубли до разбиения, 200 тыс. → 160/40, внешние наборы |
+| `train_m1.py` | M0 (самый частый класс) и M1 (TF-IDF слова+буквосочетания, логрег, подбор C) |
+| `embed_bge.py` / `train_m2.py` | M2: bge-m3 + логрег на 40 тыс.; сравнение с M1@40k на одной подвыборке test |
+| `analysis.py` | `results/RESULTS.md`, `results/coverage_accuracy.png`, путаницы, F1 по группам |
+| `app.py` | Streamlit: топ-5 групп, порог уверенности, подсветка слов |
+| `TEXT_DRAFT.md` | черновик текста курсовой (теория с формулами, методы, план глав) |
+| `results/` | метрики (json), графики, итоговая таблица — попадают в git |
