@@ -29,6 +29,9 @@ EMB = DATA / "emb"
 def main():
     tr = pd.read_parquet(PROCESSED / "train_sub.parquet")
     te = pd.read_parquet(PROCESSED / "test_sub.parquet")
+    for sub, full in ((tr, "train"), (te, "test")):  # подвыборки старого формата без столбца group
+        if "group" not in sub.columns:
+            sub["group"] = sub["norm"].map(pd.read_parquet(PROCESSED / f"{full}.parquet").set_index("norm")["group"])
     prices = pd.read_parquet(PROCESSED / "prices.parquet")
     registry = pd.read_parquet(PROCESSED / "registry.parquet")
     E = {k: np.load(EMB / f"{k}.npy") for k in ("train_sub", "test_sub", "prices", "registry")}

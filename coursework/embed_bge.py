@@ -59,6 +59,9 @@ def main():
         lambda g: g.sample(frac=args.train_n / len(train), random_state=SEED)).reset_index(drop=True)
     te_s = test.groupby("group", group_keys=False).apply(
         lambda g: g.sample(frac=args.test_n / len(test), random_state=SEED)).reset_index(drop=True)
+    # pandas 3: groupby().apply() не возвращает столбец группировки — восстанавливаем по тексту (он уникален)
+    tr_s["group"] = tr_s["norm"].map(train.set_index("norm")["group"])
+    te_s["group"] = te_s["norm"].map(test.set_index("norm")["group"])
     tr_s.to_parquet(PROCESSED / "train_sub.parquet", index=False)
     te_s.to_parquet(PROCESSED / "test_sub.parquet", index=False)
 
