@@ -72,7 +72,9 @@ def main():
            "| Модель | test acc | test top-3 | test macro-F1 | прайсы acc | прайсы top-3 | — | реестр acc | реестр top-3 | реестр macro-F1 |",
            "|---|---|---|---|---|---|---|---|---|---|",
            row("M0 самый частый класс", m["M0"]),
-           row("M1 TF-IDF + логрег", m["M1"]), "",
+           row("M1 TF-IDF + логрег", m["M1"]),
+           *([row("M1+ (аугментация: + первые 8 слов)", load_json(RESULTS / "metrics_m1_aug.json"))]
+             if (RESULTS / "metrics_m1_aug.json").exists() else []), "",
            f"M1: C = {m['M1']['C']}, признаков {m['M1']['n_features']:,}, обучение {m['M1']['train_seconds']} с. "
            f"Подбор C на отложенных 10% train: " + ", ".join(f"C={g['C']} → {g['val_accuracy']*100:.1f}%" for g in m["M1_grid"]), ""]
 
@@ -85,6 +87,20 @@ def main():
                row("M1@40k TF-IDF + логрег", m2["M1_40k"], k),
                row("M2 bge-m3 + логрег", m2["M2"], k), "",
                f"Полная M1 (160 тыс.) на этой же подвыборке test: accuracy {fmt_ci(m2['M1_full_on_test_sub']['accuracy'])}.", ""]
+
+    # ---------------- сдвиг распределения
+    if (RESULTS / "vocab_shift.json").exists():
+        vs = load_json(RESULTS / "vocab_shift.json")
+        names = {"test": "test (декларации)", "prices": "прайсы", "registry": "реестр"}
+        md += ["## Сдвиг распределения: чем прайсы и реестр отличаются от деклараций", "",
+               "| Набор | слов (медиана) | слов вне словаря M1 | слов латиницей |", "|---|---|---|---|"]
+        md += [f"| {names[k]} | {v['median_words']:.0f} | {v['oov_share']*100:.1f}% | {v['latin_token_share']*100:.1f}% |"
+               for k, v in vs.items()]
+        md.append("")
+    if (RESULTS / "DOMAIN_SHIFT.md").exists():
+        md += ["## Эксперимент: обрезка обучающих текстов (40 тыс., C как у M1)", ""]
+        md += (RESULTS / "DOMAIN_SHIFT.md").read_text(encoding="utf-8").splitlines()[4:]
+        md.append("")
 
     # ---------------- путаницы
     conf = Counter(zip(y[pred != y], pred[pred != y]))

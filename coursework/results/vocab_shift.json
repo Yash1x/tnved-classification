@@ -1,0 +1,17 @@
+{
+  "test": {
+    "median_words": 44.0,
+    "oov_share": 0.045115211355447604,
+    "latin_token_share": 0.056923764760691754
+  },
+  "prices": {
+    "median_words": 12.0,
+    "oov_share": 0.28320413436692504,
+    "latin_token_share": 0.4475452196382429
+  },
+  "registry": {
+    "median_words": 8.0,
+    "oov_share": 0.18117208878078445,
+    "latin_token_share": 0.07563089084828216
+  }
+}
