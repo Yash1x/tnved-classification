@@ -54,6 +54,7 @@ def main():
               "registry": evaluate(p_reg, y_reg)}
     print({k: round(v["accuracy"]["value"], 4) for k, v in report.items() if isinstance(v, dict)}, flush=True)
 
+    MODELS.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": model, "classes": classes}, MODELS / "m1_aug.joblib", compress=3)
     np.savez_compressed(MODELS / "preds_m1_aug.npz", test=p_test, prices=p_prices, registry=p_reg,
                         y_test=y_test, y_reg=y_reg)
