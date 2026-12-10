@@ -126,7 +126,7 @@ def main():
         st.session_state.text = EXAMPLES[0]
     cols = st.columns(len(EXAMPLES))
     for col, ex in zip(cols, EXAMPLES):
-        if col.button(ex[:28] + ("…" if len(ex) > 28 else ""), use_container_width=True):
+        if col.button(ex[:28] + ("…" if len(ex) > 28 else ""), width="stretch"):
             st.session_state.text = ex
     text = st.text_input("Название товара", key="text")
     if not text.strip():
@@ -150,7 +150,7 @@ def main():
             "название": [group_name(classes[i]) for i in top],
             "вероятность": [float(proba[i]) for i in top],
         })
-        st.dataframe(df, hide_index=True, use_container_width=True,
+        st.dataframe(df, hide_index=True, width="stretch",
                      column_config={"вероятность": st.column_config.ProgressColumn(format="%.3f", min_value=0, max_value=1)})
     with right:
         st.subheader("Почему так")
@@ -160,7 +160,7 @@ def main():
         st.markdown(render_highlight(tokens, scores), unsafe_allow_html=True)
         order = np.argsort(-np.abs(scores))[:8]
         st.dataframe(pd.DataFrame({"слово": [tokens[i] for i in order], "вклад": [round(float(scores[i]), 3) for i in order]}),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
 
 
 if __name__ == "__main__":
